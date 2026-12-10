@@ -1,80 +1,46 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" type="image/svg+xml" href="/assets/logo/spinfyot-logo.svg" />
-  <title>Service Temporarily Unavailable — Spinfyot</title>
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/assets/logo/spinfyot-logo.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Spinfyot — Your trusted study abroad consultancy. From university shortlisting to visa assistance, we've got you covered." />
+    <meta name="theme-color" content="#1F3A5C" />
+    
+    <!-- SEO & Canonical URL -->
+    <link rel="canonical" href="https://spinfyot.com" />
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://spinfyot.com/" />
+    <meta property="og:title" content="Spinfyot — Your Journey Abroad Begins Here" />
+    <meta property="og:description" content="Spinfyot — Your trusted study abroad consultancy. From university shortlisting to visa assistance, we've got you covered." />
+    <meta property="og:image" content="https://spinfyot.com/assets/logo/spinfyot-logo.svg" />
 
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://spinfyot.com/" />
+    <meta property="twitter:title" content="Spinfyot — Your Journey Abroad Begins Here" />
+    <meta property="twitter:description" content="Spinfyot — Your trusted study abroad consultancy. From university shortlisting to visa assistance, we've got you covered." />
+    <meta property="twitter:image" content="https://spinfyot.com/assets/logo/spinfyot-logo.svg" />
+    
+    <!-- Preconnect to Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    
+    <title>Spinfyot — Your Journey Abroad Begins Here</title>
 
-    body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(ellipse at center, #171717, #080808 65%, #000);
-      color: white;
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 24px;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 900px;
-    }
-
-    .error-code {
-      color: #999;
-      font-size: 15px;
-      letter-spacing: 8px;
-      margin-bottom: 48px;
-    }
-
-    h1 {
-      font-size: clamp(28px, 4vw, 48px);
-      margin-bottom: 38px;
-    }
-
-    p {
-      color: #aaa;
-      font-size: 20px;
-      line-height: 1.9;
-    }
-
-    .status {
-      color: #777;
-      font-size: 13px;
-      letter-spacing: 5px;
-      margin-top: 85px;
-    }
-  </style>
-</head>
-
-<body>
-  <main class="container">
-
-    <div class="error-code">
-      503 — SERVICE UNAVAILABLE
-    </div>
-
-    <h1>Service Temporarily Unavailable</h1>
-
-    <p>
-      Our website is temporarily unavailable.<br>
-      Please try again later.
-    </p>
-
-    <div class="status">
-      HTTP STATUS: 503
-    </div>
-
-  </main>
-</body>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-N10FFRD7KP"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-N10FFRD7KP');
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>
