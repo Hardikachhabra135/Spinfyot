@@ -7,6 +7,7 @@ export default function Inquiries() {
   const [inquiries, setInquiries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [serviceFilter, setServiceFilter] = useState('All');
   const { token } = useAuth();
   const [deleteModal, setDeleteModal] = useState({ show: false, step: 1, id: null, loading: false, error: null, success: false });
 
@@ -71,10 +72,18 @@ export default function Inquiries() {
     }
   };
 
-  const filtered = inquiries.filter(a => 
-    a.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    a.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filtered = inquiries.filter(a => {
+    const matchesSearch =
+      (a.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (a.email || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const svc = (a.service || a.interest || '').toLowerCase();
+    const matchesService =
+      serviceFilter === 'All' ||
+      svc === serviceFilter.toLowerCase() ||
+      (serviceFilter === 'IELTS Coaching' && svc.includes('ielts')) ||
+      (serviceFilter === 'Tourist Visa' && svc.includes('tourist'));
+    return matchesSearch && matchesService;
+  });
 
   const exportCSV = () => {
     if (inquiries.length === 0) return alert("No data to export");
@@ -140,7 +149,7 @@ export default function Inquiries() {
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden w-full">
-        <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+        <div className="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3 bg-slate-50">
           <div className="relative w-full sm:w-auto">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input 
@@ -151,6 +160,18 @@ export default function Inquiries() {
               className="pl-10 pr-4 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-64 text-sm"
             />
           </div>
+          <select
+            value={serviceFilter}
+            onChange={(e) => setServiceFilter(e.target.value)}
+            className="px-3.5 py-2 border border-slate-300 rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="All">All Services</option>
+            <option value="IELTS Coaching">IELTS Coaching</option>
+            <option value="Tourist Visa">Tourist Visa</option>
+            <option value="Career Counselling">Career Counselling</option>
+            <option value="University Selection">University Selection</option>
+            <option value="Visa Assistance">Visa Assistance</option>
+          </select>
         </div>
 
         <div className="overflow-x-auto w-full">

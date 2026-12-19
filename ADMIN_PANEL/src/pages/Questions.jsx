@@ -91,7 +91,21 @@ export default function Questions() {
                       <div className="font-medium text-slate-800">{item.name}</div>
                       <div className="text-slate-600">{item.email}</div>
                     </td>
-                    <td className="p-4 text-sm text-slate-500"><span className="bg-blue-50 text-blue-700 border border-blue-100 px-2 py-1 rounded text-xs font-medium">{item.serviceSlug}</span></td>
+                    <td className="p-4 text-sm text-slate-500">
+                      <span className={`border px-2.5 py-1 rounded-full text-xs font-semibold ${
+                        item.serviceSlug?.includes('ielts')
+                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                          : item.serviceSlug?.includes('tourist')
+                            ? 'bg-teal-50 text-teal-700 border-teal-200'
+                            : 'bg-blue-50 text-blue-700 border-blue-100'
+                      }`}>
+                        {item.serviceSlug === 'ielts-coaching' || item.serviceSlug === 'ielts'
+                          ? 'IELTS Coaching'
+                          : item.serviceSlug === 'tourist-visa'
+                            ? 'Tourist Visa'
+                            : item.serviceSlug}
+                      </span>
+                    </td>
                     <td className="p-4 text-sm text-slate-600 italic whitespace-pre-wrap">"{item.question}"</td>
                     <td className="p-4 text-sm text-slate-500">{new Date(item.createdAt).toLocaleDateString()}</td>
                     <td className="p-4">

@@ -14,6 +14,7 @@ import AssignCounsellor from './pages/AssignCounsellor';
 import TalkToCounselor from './pages/TalkToCounselor';
 import EveryoneChat from './pages/EveryoneChat';
 import Inquiries from './pages/Inquiries';
+import Students from './pages/Students';
 
 // Create a simple Auth Context
 export const AuthContext = createContext();
@@ -53,6 +54,7 @@ function App() {
                     <Route path="/appointments" element={<Appointments />} />
                     <Route path="/contact-forms" element={<ContactForms />} />
                     <Route path="/assign-counsellor" element={<AssignCounsellor />} />
+                    <Route path="/students" element={<Students />} />
                     <Route path="/questions" element={<Questions />} />
                     <Route path="/testimonials" element={<TestimonialsAdmin />} />
                     <Route path="/blogs" element={<BlogsAdmin />} />

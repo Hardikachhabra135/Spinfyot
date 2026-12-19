@@ -92,13 +92,111 @@ export default function ServiceDetail() {
           
           {/* About Card */}
           <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} style={{ backgroundColor: '#FFFFFF', borderRadius: '32px', padding: 'clamp(32px, 5vw, 64px)', boxShadow: '0 20px 40px rgba(0,0,0,0.04)' }}>
-            <h2 style={{ fontSize: '28px', color: '#1F3A5C', fontWeight: 700, margin: '0 0 24px 0' }}>About This Service</h2>
+            <h2 style={{ fontSize: '28px', color: '#1F3A5C', fontWeight: 700, margin: '0 0 24px 0' }}>
+              {service.slug === 'ielts-coaching' ? 'Coaching Overview' : service.slug === 'tourist-visa' ? 'Tourist Visa Consultation' : 'About This Service'}
+            </h2>
             <p style={{ fontSize: '18px', color: '#4B5563', lineHeight: 1.8, margin: 0 }}>{service.about}</p>
           </motion.div>
 
-          {/* What We Provide */}
+          {/* IELTS Academic & General Training */}
+          {service.tracks && (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <h2 style={{ fontSize: '32px', color: '#1F3A5C', fontWeight: 700, margin: '0 0 40px 0', textAlign: 'center' }}>
+                IELTS Academic &amp; General Training
+              </h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '32px' }}>
+                {service.tracks.map((track, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.1 }}
+                    style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', padding: '36px 32px', boxShadow: '0 10px 30px rgba(0,0,0,0.03)', border: '1px solid rgba(31,58,92,0.08)', display: 'flex', flexDirection: 'column', gap: '16px' }}
+                  >
+                    <span style={{ alignSelf: 'flex-start', backgroundColor: '#EBF1FA', color: '#1F3A5C', fontSize: '12px', fontWeight: 600, padding: '6px 14px', borderRadius: '100px' }}>
+                      {track.badge}
+                    </span>
+                    <h3 style={{ fontSize: '24px', fontWeight: 700, color: '#1F3A5C', margin: 0 }}>{track.title}</h3>
+                    <p style={{ fontSize: '16px', color: '#4B5563', lineHeight: 1.6, margin: 0 }}>{track.desc}</p>
+                    <ul style={{ margin: '8px 0 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {track.highlights.map((hl, idx) => (
+                        <li key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '15px', color: '#374151' }}>
+                          <CheckCircle2 size={18} style={{ color: '#1F3A5C', flexShrink: 0, marginTop: '3px' }} />
+                          <span>{hl}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* IELTS 4 Modules */}
+          {service.modules && (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <h2 style={{ fontSize: '32px', color: '#1F3A5C', fontWeight: 700, margin: '0 0 40px 0', textAlign: 'center' }}>
+                Listening, Reading, Writing &amp; Speaking
+              </h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '24px' }}>
+                {service.modules.map((mod, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.08 }}
+                    style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', padding: '32px 28px', boxShadow: '0 10px 30px rgba(0,0,0,0.03)', border: '1px solid rgba(0,0,0,0.04)' }}
+                  >
+                    <div style={{ fontFamily: '"Caveat", cursive', fontSize: '36px', color: '#99B6F5', fontWeight: 700, lineHeight: 1, marginBottom: '12px' }}>
+                      0{i + 1}
+                    </div>
+                    <h3 style={{ fontSize: '20px', fontWeight: 700, color: '#1F3A5C', margin: '0 0 12px 0' }}>{mod.name}</h3>
+                    <p style={{ fontSize: '15px', color: '#4B5563', lineHeight: 1.6, margin: 0 }}>{mod.desc}</p>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Tourist Visa General Documentation Requirements */}
+          {service.documentationRequirements && (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <h2 style={{ fontSize: '32px', color: '#1F3A5C', fontWeight: 700, margin: '0 0 16px 0', textAlign: 'center' }}>
+                General Documentation Requirements
+              </h2>
+              {service.documentationNote && (
+                <p style={{ fontSize: '15px', color: '#6B7280', maxWidth: '760px', margin: '0 auto 36px auto', textAlign: 'center', lineHeight: 1.6 }}>
+                  {service.documentationNote}
+                </p>
+              )}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '24px' }}>
+                {service.documentationRequirements.map((req, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.08 }}
+                    style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', padding: '32px 28px', boxShadow: '0 10px 30px rgba(0,0,0,0.03)', border: '1px solid rgba(31,58,92,0.06)' }}
+                  >
+                    <div style={{ width: '40px', height: '40px', borderRadius: '12px', backgroundColor: '#EBF1FA', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '16px' }}>
+                      <CheckCircle2 style={{ color: '#1F3A5C', width: '20px', height: '20px' }} />
+                    </div>
+                    <h3 style={{ fontSize: '19px', fontWeight: 700, color: '#1F3A5C', margin: '0 0 10px 0' }}>{req.title}</h3>
+                    <p style={{ fontSize: '15px', color: '#4B5563', lineHeight: 1.6, margin: 0 }}>{req.desc}</p>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* What We Provide / Application Assistance */}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <h2 style={{ fontSize: '32px', color: '#1F3A5C', fontWeight: 700, margin: '0 0 40px 0', textAlign: 'center' }}>What We Provide</h2>
+            <h2 style={{ fontSize: '32px', color: '#1F3A5C', fontWeight: 700, margin: '0 0 40px 0', textAlign: 'center' }}>
+              {service.slug === 'tourist-visa' ? 'Application Assistance' : 'What We Provide'}
+            </h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '32px' }}>
               {service.whatWeProvide?.map((item, i) => (
                 <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', padding: '40px 32px', boxShadow: '0 10px 30px rgba(0,0,0,0.03)', border: '1px solid rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', transition: 'transform 0.3s' }} onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-8px)'} onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}>
@@ -112,9 +210,11 @@ export default function ServiceDetail() {
             </div>
           </div>
 
-          {/* How It Works */}
+          {/* How It Works / Preparation or Application Process */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <h2 style={{ fontSize: '32px', color: '#1F3A5C', fontWeight: 700, margin: '0 0 50px 0', textAlign: 'center' }}>How It Works</h2>
+            <h2 style={{ fontSize: '32px', color: '#1F3A5C', fontWeight: 700, margin: '0 0 50px 0', textAlign: 'center' }}>
+              {service.slug === 'ielts-coaching' ? 'Preparation Process' : service.slug === 'tourist-visa' ? 'Application Process' : 'How It Works'}
+            </h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '40px', width: '100%' }}>
               {service.howItWorks?.map((step, i) => (
                 <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} style={{ display: 'flex', flexDirection: 'column', position: 'relative' }}>
@@ -201,14 +301,19 @@ export default function ServiceDetail() {
         {/* CTA SECTION */}
         <section style={{ backgroundColor: '#EBF1FA', padding: '100px 5%', marginTop: '80px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
           <h2 style={{ fontFamily: '"Caveat", cursive', fontSize: 'clamp(3.5rem, 6vw, 5rem)', color: '#1F3A5C', margin: '0 0 40px 0', lineHeight: 1, fontWeight: 700 }}>Ready to start your journey?</h2>
-          <button onClick={openModal} style={{ backgroundColor: '#1F3A5C', color: '#FFFFFF', fontSize: '18px', fontWeight: 600, padding: '20px 48px', borderRadius: '100px', border: 'none', cursor: 'pointer', transition: 'all 0.3s ease', boxShadow: '0 10px 20px rgba(31, 58, 92, 0.2)' }} onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#99B6F5'; e.currentTarget.style.color = '#1F3A5C'; e.currentTarget.style.transform = 'translateY(-2px)'; }} onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#1F3A5C'; e.currentTarget.style.color = '#FFFFFF'; e.currentTarget.style.transform = 'translateY(0)'; }}>
-            Book Free Counselling
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'center' }}>
+            <button onClick={openModal} style={{ backgroundColor: '#1F3A5C', color: '#FFFFFF', fontSize: '18px', fontWeight: 600, padding: '20px 48px', borderRadius: '100px', border: 'none', cursor: 'pointer', transition: 'all 0.3s ease', boxShadow: '0 10px 20px rgba(31, 58, 92, 0.2)' }} onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#99B6F5'; e.currentTarget.style.color = '#1F3A5C'; e.currentTarget.style.transform = 'translateY(-2px)'; }} onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#1F3A5C'; e.currentTarget.style.color = '#FFFFFF'; e.currentTarget.style.transform = 'translateY(0)'; }}>
+              Book Free Consultation
+            </button>
+            <Link to={`/contact?service=${encodeURIComponent(service.title)}`} style={{ backgroundColor: '#FFFFFF', color: '#1F3A5C', fontSize: '18px', fontWeight: 600, padding: '20px 40px', borderRadius: '100px', border: '2px solid #1F3A5C', textDecoration: 'none', transition: 'all 0.3s ease' }}>
+              Send Detailed Enquiry
+            </Link>
+          </div>
         </section>
       </main>
 
       <Footer onInquireClick={openModal} />
-      <CounsellingModal isOpen={isModalOpen} onClose={closeModal} />
+      <CounsellingModal isOpen={isModalOpen} onClose={closeModal} defaultService={service.title} />
     </div>
   );
 }

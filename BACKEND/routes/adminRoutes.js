@@ -4,10 +4,13 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const multer = require('multer');
 const path = require('path');
-const { Admin, Appointment, Contact, ContactNote, Question, Testimonial, Blog, EventLog, Referral, ReferralClick, ReferralConversion, Assignment, Counsellor, Student, sequelize } = require('../models');
+const { Admin, Appointment, Contact, ContactNote, Question, Testimonial, Blog, EventLog, Referral, ReferralClick, ReferralConversion, Assignment, Counsellor, Student, StudentStatusHistory, CounsellorSharedDocument, sequelize } = require('../models');
 const { Op } = require('sequelize');
+const { requireAdmin: authMiddleware } = require('../middleware/auth');
+const { uploadStudentDocs, uploadSharedDoc, sendProtectedFile } = require('../utils/uploads');
+const { ALL_STUDENT_STATUSES } = require('../constants/statuses');
 
-// Configure multer for file uploads
+// Configure multer for public blog/testimonial image uploads
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     cb(null, path.join(__dirname, '../uploads/'));
@@ -24,24 +27,6 @@ const fs = require('fs');
 if (!fs.existsSync(path.join(__dirname, '../uploads'))) {
   fs.mkdirSync(path.join(__dirname, '../uploads'), { recursive: true });
 }
-
-// Authentication Middleware
-const authMiddleware = (req, res, next) => {
-  const token = req.header('Authorization')?.split(' ')[1];
-  if (!token) return res.status(401).json({ success: false, error: 'No token provided' });
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    if (decoded.role === 'counsellor') {
-      return res.status(403).json({ success: false, error: 'Forbidden: Admins only' });
-    }
-    req.admin = decoded;
-    next();
-  } catch (error) {
-    console.error('JWT Verification Error in adminRoutes:', error.message);
-    return res.status(401).json({ success: false, error: 'Invalid token' });
-  }
-};
 
 // POST /api/admin/login
 router.post('/login', async (req, res) => {
@@ -204,9 +189,8 @@ router.delete('/contacts/:id', authMiddleware, async (req, res) => {
     const contact = await Contact.findByPk(req.params.id);
     if (!contact) return res.status(404).json({ success: false, error: 'Contact not found' });
     
-    // Manually cascade delete associated contact notes and assignments
+    // Manually cascade delete associated contact notes
     await ContactNote.destroy({ where: { contactId: req.params.id } });
-    await Assignment.destroy({ where: { appointmentId: req.params.id, recordType: 'contact' } }).catch(() => {});
     
     await contact.destroy();
     res.json({ success: true, message: 'Contact deleted successfully' });
@@ -422,30 +406,160 @@ router.post('/students', authMiddleware, async (req, res) => {
   }
 });
 
-// Admin Document Upload
-router.post('/students/:id/upload', authMiddleware, upload.array('documents', 10), async (req, res) => {
+// List all students with counsellor and status/remarks history
+router.get('/students', authMiddleware, async (req, res) => {
   try {
-    const student = await Student.findOne({ where: { id: req.params.id } });
+    const students = await Student.findAll({
+      include: [
+        { model: Counsellor, attributes: ['id', 'name', 'counsellorId', 'email'] },
+        {
+          model: StudentStatusHistory,
+          as: 'StatusHistories',
+          separate: true,
+          order: [['createdAt', 'DESC'], ['id', 'DESC']]
+        }
+      ],
+      order: [['createdAt', 'DESC']]
+    });
+    res.json({ success: true, data: students });
+  } catch (error) {
+    console.error('Error fetching admin students:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Get single student with history
+router.get('/students/:id', authMiddleware, async (req, res) => {
+  try {
+    const student = await Student.findByPk(req.params.id, {
+      include: [
+        { model: Counsellor, attributes: ['id', 'name', 'counsellorId', 'email'] },
+        {
+          model: StudentStatusHistory,
+          as: 'StatusHistories',
+          separate: true,
+          order: [['createdAt', 'DESC'], ['id', 'DESC']]
+        }
+      ]
+    });
     if (!student) return res.status(404).json({ success: false, error: 'Student not found' });
-
-    let existingDocs = [];
-    if (student.documents) {
-      try { existingDocs = JSON.parse(student.documents); } catch (e) { existingDocs = []; }
-    }
-
-    const newDocs = req.files.map(f => ({
-      name: f.originalname,
-      path: '/uploads/' + f.filename,
-      uploadedAt: new Date()
-    }));
-
-    student.documents = JSON.stringify([...existingDocs, ...newDocs]);
-    await student.save();
-    
     res.json({ success: true, data: student });
   } catch (error) {
-    console.error('Upload Error:', error);
-    res.status(500).json({ success: false, error: 'Upload failed' });
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Admin status & remarks update
+router.put('/students/:id/status', authMiddleware, async (req, res) => {
+  try {
+    const student = await Student.findByPk(req.params.id);
+    if (!student) return res.status(404).json({ success: false, error: 'Student not found' });
+
+    const { status, remarks } = req.body;
+    const cleanStatus = typeof status === 'string' ? status.trim() : student.status;
+    const cleanRemarks = typeof remarks === 'string' ? remarks.trim() : '';
+
+    if (!ALL_STUDENT_STATUSES.includes(cleanStatus)) {
+      return res.status(400).json({ success: false, error: `Invalid status: ${cleanStatus}` });
+    }
+    if (cleanStatus === student.status && !cleanRemarks) {
+      return res.status(400).json({ success: false, error: 'Please change the status or enter a remark.' });
+    }
+
+    const admin = await Admin.findByPk(req.admin.id);
+    const previousStatus = student.status;
+
+    await sequelize.transaction(async (t) => {
+      student.status = cleanStatus;
+      if (cleanRemarks) student.notes = cleanRemarks;
+      await student.save({ transaction: t });
+
+      await StudentStatusHistory.create({
+        studentId: student.id,
+        previousStatus,
+        newStatus: cleanStatus,
+        remarks: cleanRemarks || null,
+        updatedByRole: 'Admin',
+        updatedById: req.admin.id,
+        updatedByName: admin?.email || 'Administrator',
+        updatedByCounsellorCode: null
+      }, { transaction: t });
+    });
+
+    const histories = await StudentStatusHistory.findAll({
+      where: { studentId: student.id },
+      order: [['createdAt', 'DESC'], ['id', 'DESC']]
+    });
+
+    const payload = student.toJSON();
+    payload.StatusHistories = histories;
+    res.json({ success: true, data: payload });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Admin Document Upload (secure private storage)
+router.post('/students/:id/upload', authMiddleware, (req, res) => {
+  uploadStudentDocs.array('documents', 10)(req, res, async (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, error: err.message || 'Invalid file upload' });
+    }
+    try {
+      const student = await Student.findOne({ where: { id: req.params.id } });
+      if (!student) return res.status(404).json({ success: false, error: 'Student not found' });
+      if (!req.files || req.files.length === 0) {
+        return res.status(400).json({ success: false, error: 'No files provided' });
+      }
+
+      let existingDocs = [];
+      if (student.documents) {
+        try { existingDocs = JSON.parse(student.documents); } catch (e) { existingDocs = []; }
+      }
+
+      const newDocs = req.files.map(f => ({
+        name: f.originalname,
+        path: 'private_uploads/students/' + f.filename,
+        mimeType: f.mimetype,
+        size: f.size,
+        uploadedAt: new Date()
+      }));
+
+      student.documents = JSON.stringify([...existingDocs, ...newDocs]);
+      await student.save();
+
+      res.json({ success: true, data: student });
+    } catch (error) {
+      console.error('Upload Error:', error);
+      res.status(500).json({ success: false, error: 'Upload failed' });
+    }
+  });
+});
+
+// Admin Document Preview / Download
+router.get('/students/:id/documents/:docIndex', authMiddleware, async (req, res) => {
+  try {
+    const student = await Student.findByPk(req.params.id);
+    if (!student) return res.status(404).json({ success: false, error: 'Student not found' });
+
+    let docs = [];
+    try { docs = JSON.parse(student.documents || '[]'); } catch (e) { docs = []; }
+
+    const idx = parseInt(req.params.docIndex, 10);
+    if (isNaN(idx) || idx < 0 || idx >= docs.length) {
+      return res.status(404).json({ success: false, error: 'Document not found' });
+    }
+
+    const doc = docs[idx];
+    const download = req.query.download === '1' || req.query.download === 'true';
+    return sendProtectedFile(res, {
+      filePath: doc.path,
+      originalName: doc.name,
+      mimeType: doc.mimeType,
+      download
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -695,26 +809,6 @@ router.delete('/referrals/:id', authMiddleware, async (req, res) => {
   }
 });
 
-// PUT /api/admin/appointments/:id/status
-router.put('/appointments/:id/status', authMiddleware, async (req, res) => {
-  try {
-    const appointment = await Appointment.findByPk(req.params.id);
-    if (!appointment) return res.status(404).json({ success: false, error: 'Appointment not found' });
-    
-    let newStatus = req.body.status;
-    if (newStatus === 'New') newStatus = 'NEW';
-    if (newStatus === 'Contacted') newStatus = 'CONTACTED';
-    if (newStatus === 'Resolved') newStatus = 'RESOLVED';
-    
-    appointment.status = newStatus;
-    await appointment.save();
-    res.json({ success: true, data: appointment });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ success: false, error: 'Server Error' });
-  }
-});
-
 // DELETE /api/admin/appointments/:id
 router.delete('/appointments/:id', authMiddleware, async (req, res) => {
   try {
@@ -909,11 +1003,138 @@ router.post('/assignments/unassign', authMiddleware, async (req, res) => {
   }
 });
 
+// Bulk assign students / appointments / contacts inside a database transaction
+router.post('/assignments/bulk', authMiddleware, async (req, res) => {
+  const { items, counsellorId, confirmReassign } = req.body;
+
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ success: false, error: 'Select at least one record to assign.' });
+  }
+  if (!counsellorId) {
+    return res.status(400).json({ success: false, error: 'Please select a target counsellor.' });
+  }
+
+  try {
+    const targetCounsellor = await Counsellor.findByPk(counsellorId);
+    if (!targetCounsellor) {
+      return res.status(404).json({ success: false, error: 'Selected counsellor not found.' });
+    }
+    if (targetCounsellor.status !== 'Active') {
+      return res.status(400).json({ success: false, error: 'Cannot assign to an inactive counsellor.' });
+    }
+
+    const result = await sequelize.transaction(async (t) => {
+      const alreadyAssignedItems = [];
+      const validatedItems = [];
+
+      for (const item of items) {
+        const recordId = parseInt(item?.id, 10);
+        const recordType = item?.recordType || 'appointment';
+        if (!recordId || !['appointment', 'contact', 'student'].includes(recordType)) {
+          const err = new Error('Invalid assignment item payload.');
+          err.status = 400;
+          throw err;
+        }
+
+        if (recordType === 'student') {
+          const student = await Student.findByPk(recordId, { transaction: t });
+          if (!student) {
+            const err = new Error(`Student #${recordId} not found.`);
+            err.status = 404;
+            throw err;
+          }
+          if (student.counsellorId) {
+            alreadyAssignedItems.push({ id: student.id, name: student.name, recordType: 'student', currentCounsellorId: student.counsellorId });
+          }
+          validatedItems.push({ recordType, record: student });
+        } else if (recordType === 'contact') {
+          const contact = await Contact.findByPk(recordId, { transaction: t });
+          if (!contact) {
+            const err = new Error(`Contact #${recordId} not found.`);
+            err.status = 404;
+            throw err;
+          }
+          if (contact.counsellorId) {
+            alreadyAssignedItems.push({ id: contact.id, name: contact.name, recordType: 'contact', currentCounsellorId: contact.counsellorId });
+          }
+          validatedItems.push({ recordType, record: contact });
+        } else {
+          const appointment = await Appointment.findByPk(recordId, { transaction: t });
+          if (!appointment) {
+            const err = new Error(`Appointment #${recordId} not found.`);
+            err.status = 404;
+            throw err;
+          }
+          const activeAssignment = await Assignment.findOne({
+            where: { appointmentId: recordId, isActive: true },
+            transaction: t
+          });
+          if (activeAssignment) {
+            alreadyAssignedItems.push({ id: appointment.id, name: appointment.name, recordType: 'appointment', currentCounsellorId: activeAssignment.counsellorId });
+          }
+          validatedItems.push({ recordType, record: appointment, activeAssignment });
+        }
+      }
+
+      if (alreadyAssignedItems.length > 0 && confirmReassign !== true) {
+        return {
+          requiresConfirmation: true,
+          alreadyAssignedCount: alreadyAssignedItems.length,
+          alreadyAssignedItems
+        };
+      }
+
+      for (const entry of validatedItems) {
+        if (entry.recordType === 'student') {
+          entry.record.counsellorId = targetCounsellor.id;
+          await entry.record.save({ transaction: t });
+        } else if (entry.recordType === 'contact') {
+          entry.record.counsellorId = targetCounsellor.id;
+          await entry.record.save({ transaction: t });
+        } else {
+          await Assignment.update(
+            { isActive: false },
+            { where: { appointmentId: entry.record.id, isActive: true }, transaction: t }
+          );
+          await Assignment.create({
+            appointmentId: entry.record.id,
+            counsellorId: targetCounsellor.id,
+            isActive: true,
+            counsellorStatus: 'New'
+          }, { transaction: t });
+        }
+      }
+
+      return {
+        requiresConfirmation: false,
+        assignedCount: validatedItems.length,
+        reassignedCount: alreadyAssignedItems.length,
+        counsellor: { id: targetCounsellor.id, name: targetCounsellor.name, counsellorId: targetCounsellor.counsellorId }
+      };
+    });
+
+    if (result.requiresConfirmation) {
+      return res.status(409).json({
+        success: false,
+        requiresConfirmation: true,
+        alreadyAssignedCount: result.alreadyAssignedCount,
+        alreadyAssignedItems: result.alreadyAssignedItems,
+        error: `${result.alreadyAssignedCount} selected record(s) are already assigned. Confirmation required to reassign.`
+      });
+    }
+
+    res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('Bulk assignment error:', error);
+    res.status(error.status || 500).json({ success: false, error: error.message || 'Bulk assignment failed' });
+  }
+});
+
 // Get Counsellor Workload
 router.get('/assignments/workload', authMiddleware, async (req, res) => {
   try {
     const counsellors = await Counsellor.findAll({
-      attributes: ['id', 'name', 'counsellorId'],
+      attributes: ['id', 'name', 'counsellorId', 'status'],
       include: [
         {
           model: Assignment,
@@ -923,17 +1144,134 @@ router.get('/assignments/workload', authMiddleware, async (req, res) => {
       ]
     });
 
-    const workload = counsellors.map(c => ({
-      id: c.id,
-      name: c.name,
-      counsellorId: c.counsellorId,
-      assignedCount: c.Assignments ? c.Assignments.length : 0
+    const workload = await Promise.all(counsellors.map(async (c) => {
+      const [studentCount, contactCount] = await Promise.all([
+        Student.count({ where: { counsellorId: c.id } }),
+        Contact.count({ where: { counsellorId: c.id } })
+      ]);
+      const appointmentCount = c.Assignments ? c.Assignments.length : 0;
+      return {
+        id: c.id,
+        name: c.name,
+        counsellorId: c.counsellorId,
+        status: c.status,
+        appointmentCount,
+        studentCount,
+        contactCount,
+        assignedCount: appointmentCount + studentCount + contactCount
+      };
     }));
 
     res.json({ success: true, data: workload });
   } catch (error) {
     console.error(error);
     res.status(500).json({ success: false, error: 'Server error' });
+  }
+});
+
+// --- ADMIN -> COUNSELLOR SHARED DOCUMENTS --- //
+
+router.get('/shared-documents', authMiddleware, async (req, res) => {
+  try {
+    const whereClause = {};
+    if (req.query.counsellorId) {
+      whereClause.counsellorId = parseInt(req.query.counsellorId, 10);
+    }
+    if (req.query.includeRevoked !== 'true') {
+      whereClause.isRevoked = false;
+    }
+
+    const docs = await CounsellorSharedDocument.findAll({
+      where: whereClause,
+      include: [
+        { model: Counsellor, attributes: ['id', 'name', 'counsellorId', 'email'] },
+        { model: Admin, as: 'UploadedByAdmin', attributes: ['id', 'email'] }
+      ],
+      order: [['createdAt', 'DESC'], ['id', 'DESC']]
+    });
+    res.json({ success: true, data: docs });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/shared-documents', authMiddleware, (req, res) => {
+  uploadSharedDoc.single('document')(req, res, async (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, error: err.message || 'Invalid document upload' });
+    }
+    try {
+      const counsellorId = parseInt(req.body.counsellorId, 10);
+      if (!counsellorId) {
+        return res.status(400).json({ success: false, error: 'Target counsellor is required.' });
+      }
+      const counsellor = await Counsellor.findByPk(counsellorId);
+      if (!counsellor) {
+        return res.status(404).json({ success: false, error: 'Counsellor not found.' });
+      }
+      if (!req.file) {
+        return res.status(400).json({ success: false, error: 'Please select a file to share.' });
+      }
+
+      const title = (req.body.title || req.file.originalname || 'Shared Document').trim();
+      const description = (req.body.description || '').trim() || null;
+
+      const doc = await CounsellorSharedDocument.create({
+        counsellorId: counsellor.id,
+        uploadedByAdminId: req.admin.id,
+        title,
+        description,
+        originalName: req.file.originalname,
+        fileName: req.file.filename,
+        filePath: 'private_uploads/shared/' + req.file.filename,
+        mimeType: req.file.mimetype || 'application/octet-stream',
+        fileSize: req.file.size,
+        isRevoked: false
+      });
+
+      const fullDoc = await CounsellorSharedDocument.findByPk(doc.id, {
+        include: [
+          { model: Counsellor, attributes: ['id', 'name', 'counsellorId', 'email'] },
+          { model: Admin, as: 'UploadedByAdmin', attributes: ['id', 'email'] }
+        ]
+      });
+
+      res.status(201).json({ success: true, data: fullDoc });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+});
+
+router.get('/shared-documents/:docId/file', authMiddleware, async (req, res) => {
+  try {
+    const doc = await CounsellorSharedDocument.findByPk(req.params.docId);
+    if (!doc) return res.status(404).json({ success: false, error: 'Shared document not found' });
+
+    const download = req.query.download === '1' || req.query.download === 'true';
+    return sendProtectedFile(res, {
+      filePath: doc.filePath,
+      originalName: doc.originalName,
+      mimeType: doc.mimeType,
+      download
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.delete('/shared-documents/:docId', authMiddleware, async (req, res) => {
+  try {
+    const doc = await CounsellorSharedDocument.findByPk(req.params.docId);
+    if (!doc) return res.status(404).json({ success: false, error: 'Shared document not found' });
+
+    doc.isRevoked = true;
+    doc.revokedAt = new Date();
+    await doc.save();
+
+    res.json({ success: true, data: doc, message: 'Document access revoked.' });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 

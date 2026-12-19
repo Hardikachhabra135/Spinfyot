@@ -29,8 +29,8 @@ if (process.env.DATABASE_URL) {
   // Local fallback for easy development without MySQL
   sequelize = new Sequelize({
     dialect: 'sqlite',
-    storage: './database.sqlite',
-    logging: console.log
+    storage: process.env.DB_STORAGE || './database.sqlite',
+    logging: process.env.DB_LOGGING === 'true' ? console.log : false
   });
 } else {
   sequelize = new Sequelize(

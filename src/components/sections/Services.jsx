@@ -22,7 +22,7 @@ const itemVariants = {
 export default function Services({ isHome = false }) {
   const displayServices = isHome 
     ? [
-        ...services.slice(0, 8),
+        ...services,
         {
           slug: '',
           link: '/services',

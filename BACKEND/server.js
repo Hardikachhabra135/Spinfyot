@@ -44,14 +44,19 @@ app.use(cors({
     }
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Static files for local uploads fallback
+// Block unauthenticated public static access to private student/shared document folders
+app.use(['/uploads/students', '/uploads/shared'], (req, res) => {
+  res.status(403).json({ success: false, error: 'Access denied: private documents require authentication' });
+});
+
+// Static files for public uploads only (blogs, testimonials)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Health Check Endpoints (for Pulsetic Uptime Monitoring and Render keepalive)
@@ -99,7 +104,11 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 const HOST = '0.0.0.0';
 
-app.listen(PORT, HOST, async () => {
-  console.log(`Server running on http://${HOST}:${PORT}`);
-  await syncDatabase();
-});
+if (require.main === module) {
+  app.listen(PORT, HOST, async () => {
+    console.log(`Server running on http://${HOST}:${PORT}`);
+    await syncDatabase();
+  });
+}
+
+module.exports = app;

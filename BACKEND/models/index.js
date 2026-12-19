@@ -15,6 +15,10 @@ const Counsellor = require('./Counsellor');
 const Student = require('./Student');
 const Assignment = require('./Assignment');
 const Message = require('./Message');
+const StudentStatusHistory = require('./StudentStatusHistory');
+const CounsellorSharedDocument = require('./CounsellorSharedDocument');
+const CounsellorNote = require('./CounsellorNote');
+const { runMigrations } = require('../migrations');
 
 // Associations
 Referral.hasMany(ReferralClick, { foreignKey: 'referralId' });
@@ -47,6 +51,17 @@ Message.belongsTo(Admin, { foreignKey: 'adminId' });
 
 Counsellor.hasMany(Message, { foreignKey: 'counsellorId' });
 Message.belongsTo(Counsellor, { foreignKey: 'counsellorId' });
+
+Student.hasMany(StudentStatusHistory, { foreignKey: 'studentId', as: 'StatusHistories' });
+StudentStatusHistory.belongsTo(Student, { foreignKey: 'studentId' });
+
+Counsellor.hasMany(CounsellorSharedDocument, { foreignKey: 'counsellorId', as: 'SharedDocuments' });
+CounsellorSharedDocument.belongsTo(Counsellor, { foreignKey: 'counsellorId' });
+Admin.hasMany(CounsellorSharedDocument, { foreignKey: 'uploadedByAdminId' });
+CounsellorSharedDocument.belongsTo(Admin, { foreignKey: 'uploadedByAdminId', as: 'UploadedByAdmin' });
+
+Counsellor.hasMany(CounsellorNote, { foreignKey: 'counsellorId', as: 'Notes' });
+CounsellorNote.belongsTo(Counsellor, { foreignKey: 'counsellorId' });
 
 const syncDatabase = async () => {
   try {
@@ -212,6 +227,7 @@ const syncDatabase = async () => {
     // Run normal sync to create any remaining missing tables without altering existing ones
 
     await sequelize.sync();
+    await runMigrations(sequelize);
     console.log('All models were synchronized successfully.');
   } catch (error) {
     console.error('Unable to connect to the database:', error);
@@ -235,5 +251,8 @@ module.exports = {
   Counsellor,
   Student,
   Assignment,
-  Message
+  Message,
+  StudentStatusHistory,
+  CounsellorSharedDocument,
+  CounsellorNote
 };

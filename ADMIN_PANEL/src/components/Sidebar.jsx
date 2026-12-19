@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutDashboard, Users, MessageSquare, HelpCircle, Star, FileText, LogOut, Share2, Briefcase, Plus, BookOpen } from "lucide-react";
+import { LayoutDashboard, Users, MessageSquare, HelpCircle, Star, FileText, LogOut, Share2, Briefcase, Plus, BookOpen, GraduationCap } from "lucide-react";
 import { useAuth } from "../App";
 import api from "../utils/api";
 import AddStudentModal from "./AddStudentModal";
@@ -48,6 +48,7 @@ export default function Sidebar() {
   const navItems = [
     { to: "/", label: "Dashboard", icon: LayoutDashboard },
     { to: "/appointments", label: "Leads", icon: Users },
+    { to: "/students", label: "Students", icon: GraduationCap },
     { to: "/assign-counsellor", label: "Assign to Counsellor", icon: Briefcase },
     { to: "/questions", label: "Ask a Question", icon: HelpCircle },
     { to: "/inquiries", label: "Contact Forms", icon: MessageSquare },

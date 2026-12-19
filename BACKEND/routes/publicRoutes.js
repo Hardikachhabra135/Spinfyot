@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { Contact, Question, Testimonial, Blog, EventLog, Referral, ReferralClick, ReferralConversion, Appointment, sequelize } = require('../models');
+const { requireAdmin } = require('../middleware/auth');
 
-// Temporary Debug SQL Route
-router.get('/debug/sql', async (req, res) => {
+// Protected Debug SQL Route (Admin only)
+router.get('/debug/sql', requireAdmin, async (req, res) => {
   try {
     const results = [];
     try {
@@ -25,8 +26,8 @@ router.get('/debug/sql', async (req, res) => {
 });
 
 
-// DEBUG ROUTE
-router.get('/debug/analytics', async (req, res) => {
+// DEBUG ROUTE (Admin only)
+router.get('/debug/analytics', requireAdmin, async (req, res) => {
   try {
     const logs = await EventLog.findAll();
     const contacts = await Contact.count();
@@ -217,8 +218,8 @@ router.post('/referrals/track', async (req, res) => {
   }
 });
 
-// HIDDEN DEBUG ROUTES
-router.get('/debug-routes', (req, res) => {
+// HIDDEN DEBUG ROUTES (Admin only)
+router.get('/debug-routes', requireAdmin, (req, res) => {
   const routes = [];
   req.app._router.stack.forEach(middleware => {
     if (middleware.route) {
@@ -238,11 +239,12 @@ router.get('/debug-routes', (req, res) => {
   res.json(routes);
 });
 
-// HIDDEN DEBUG ROUTE
-router.post('/debug-sql', async (req, res) => {
-  if (req.body.secret !== '12345spinfyot') return res.status(403).send('Forbidden');
+// Remove unauthenticated SQL backdoor; restrict to admin in non-production only
+router.post('/debug-sql', requireAdmin, async (req, res) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(403).json({ success: false, error: 'Forbidden in production' });
+  }
   try {
-    const { sequelize } = require('../models');
     const [results] = await sequelize.query(req.body.query);
     res.json(results);
   } catch (e) {

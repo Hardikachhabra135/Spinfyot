@@ -10,6 +10,7 @@ export default function Appointments() {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [serviceFilter, setServiceFilter] = useState('All');
   const [deleteModal, setDeleteModal] = useState({ show: false, step: 1, id: null, recordType: null, loading: false, error: null, success: false });
   const { token } = useAuth();
 
@@ -101,10 +102,30 @@ export default function Appointments() {
     }
   };
 
-  const filtered = appointments.filter(a => 
-    a.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    a.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const detectService = (app) => {
+    if (app.service) return app.service;
+    if (app.interest) return app.interest;
+    if (app.classType && app.classType.includes('Service:')) {
+      const m = app.classType.match(/Service:\s*([^|]+)/i);
+      if (m && m[1].trim() && m[1].trim() !== 'None') return m[1].trim();
+    }
+    if (app.sourcePage === '/services/ielts-coaching' || app.sourcePage === '/services/ielts') return 'IELTS Coaching';
+    if (app.sourcePage === '/services/tourist-visa') return 'Tourist Visa';
+    return '';
+  };
+
+  const filtered = appointments.filter(a => {
+    const matchesSearch =
+      (a.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (a.email || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const svc = detectService(a);
+    const matchesService =
+      serviceFilter === 'All' ||
+      svc.toLowerCase() === serviceFilter.toLowerCase() ||
+      (serviceFilter === 'IELTS Coaching' && svc.toLowerCase().includes('ielts')) ||
+      (serviceFilter === 'Tourist Visa' && svc.toLowerCase().includes('tourist'));
+    return matchesSearch && matchesService;
+  });
 
   return (
     <div className="p-4 md:p-8 w-full max-w-full box-border">
@@ -121,7 +142,7 @@ export default function Appointments() {
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden w-full">
-        <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+        <div className="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3 bg-slate-50">
           <div className="relative w-full sm:w-auto">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input 
@@ -132,6 +153,18 @@ export default function Appointments() {
               className="pl-10 pr-4 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-64 text-sm"
             />
           </div>
+          <select
+            value={serviceFilter}
+            onChange={(e) => setServiceFilter(e.target.value)}
+            className="px-3.5 py-2 border border-slate-300 rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="All">All Services</option>
+            <option value="IELTS Coaching">IELTS Coaching</option>
+            <option value="Tourist Visa">Tourist Visa</option>
+            <option value="Career Counselling">Career Counselling</option>
+            <option value="University Selection">University Selection</option>
+            <option value="Visa Assistance">Visa Assistance</option>
+          </select>
         </div>
 
         <div className="overflow-x-auto w-full">
@@ -154,9 +187,24 @@ export default function Appointments() {
               ) : filtered.length === 0 ? (
                 <tr><td colSpan="8" className="p-8 text-center text-slate-500">No appointments found.</td></tr>
               ) : (
-                filtered.map(app => (
-                  <tr key={app.id} className="border-b border-slate-100 hover:bg-slate-50/50">
-                    <td className="p-4 font-medium text-slate-800 break-words">{app.name}</td>
+                filtered.map(app => {
+                  const detectedSvc = detectService(app);
+                  return (
+                  <tr key={`${app._recordType || 'appointment'}-${app.id}`} className="border-b border-slate-100 hover:bg-slate-50/50">
+                    <td className="p-4 font-medium text-slate-800 break-words">
+                      <div>{app.name}</div>
+                      {detectedSvc && (
+                        <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          detectedSvc.toLowerCase().includes('ielts')
+                            ? 'bg-indigo-100 text-indigo-700'
+                            : detectedSvc.toLowerCase().includes('tourist')
+                              ? 'bg-teal-100 text-teal-700'
+                              : 'bg-blue-50 text-blue-700'
+                        }`}>
+                          {detectedSvc}
+                        </span>
+                      )}
+                    </td>
                     <td className="p-4 text-sm break-words">
                       <div className="text-slate-800 break-all">{app.email}</div>
                       <div className="text-slate-500">{app.phoneNumber}</div>
@@ -184,7 +232,8 @@ export default function Appointments() {
                       </button>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

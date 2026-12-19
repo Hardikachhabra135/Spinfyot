@@ -1,5 +1,6 @@
 const sequelize = require('../config/database');
 const { DataTypes } = require('sequelize');
+const { ALL_STUDENT_STATUSES } = require('../constants/statuses');
 
 const Student = sequelize.define('Student', {
   id: {
@@ -92,8 +93,12 @@ const Student = sequelize.define('Student', {
     allowNull: true
   },
   status: {
-    type: DataTypes.ENUM('New', 'In Progress', 'Enrolled', 'Closed'),
-    defaultValue: 'New'
+    type: DataTypes.STRING(100),
+    allowNull: false,
+    defaultValue: 'New',
+    validate: {
+      isIn: [ALL_STUDENT_STATUSES]
+    }
   },
   passportNo: { type: DataTypes.STRING, allowNull: true },
   sourceOfIncome: { type: DataTypes.STRING, allowNull: true },

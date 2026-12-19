@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+import { apiUrl } from './api';
 
 // Generate or retrieve anonymous session ID
 const getSessionId = () => {
@@ -28,7 +28,7 @@ export const trackEvent = async (eventType, path = window.location.pathname, met
     };
 
     // Use fetch with keepalive which is the modern standard for non-blocking analytics delivery
-    await fetch(`${API_BASE_URL}/api/public/analytics/track`, {
+    await fetch(apiUrl('/api/public/analytics/track'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

@@ -9,6 +9,7 @@ import AssignedStudents from './pages/AssignedStudents';
 import EnrolledStudents from './pages/EnrolledStudents';
 import CallBacks from './pages/CallBacks';
 import TalkToAdmin from './pages/TalkToAdmin';
+import PersonalNotes from './pages/PersonalNotes';
 
 export const AuthContext = createContext();
 export const useAuth = () => useContext(AuthContext);
@@ -76,6 +77,7 @@ function CounsellorApp() {
           <Route path="/assigned" element={<AssignedStudents />} />
           <Route path="/enrolled" element={<EnrolledStudents />} />
           <Route path="/callbacks" element={<CallBacks />} />
+          <Route path="/notes" element={<PersonalNotes />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/chat" element={<TalkToAdmin />} />
         </Routes>
