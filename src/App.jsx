@@ -1,5 +1,5 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import Lenis from '@studio-freight/lenis';
 import Home from './pages/Home.jsx';
@@ -123,6 +123,7 @@ function App() {
             <Route path="/" element={<PageTransition><Home /></PageTransition>} />
             <Route path="/ref/:slug" element={<PageTransition><Home /></PageTransition>} />
             <Route path="/services" element={<PageTransition><ServicesPage /></PageTransition>} />
+            <Route path="/services/ielts" element={<Navigate to="/services/ielts-coaching" replace />} />
             <Route path="/services/:slug" element={<PageTransition><ServiceDetail /></PageTransition>} />
             <Route path="/testimonials" element={<PageTransition><TestimonialsPage /></PageTransition>} />
             <Route path="/contact" element={<PageTransition><ContactPage /></PageTransition>} />

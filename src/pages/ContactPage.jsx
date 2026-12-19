@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Mail, Phone, MapPin, CheckCircle2, MessageSquareText } from 'lucide-react';
 import Header from '../components/layout/Header';
@@ -8,11 +9,18 @@ import { apiUrl } from '../utils/api';
 import { trackEvent } from '../utils/analytics';
 
 export default function ContactPage() {
+  const location = useLocation();
+  const initialService = new URLSearchParams(location.search).get('service') || '';
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [phoneError, setPhoneError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [submitError, setSubmitError] = useState(null);
+  const [selectedService, setSelectedService] = useState(initialService);
+
+  useEffect(() => {
+    setSelectedService(new URLSearchParams(location.search).get('service') || '');
+  }, [location.search]);
 
   useEffect(() => {
     document.title = "Contact Us | Spinfyot";
@@ -53,6 +61,12 @@ export default function ContactPage() {
         name: e.target.name.value.trim(),
         email: e.target.email.value.trim(),
         phone: phoneVal,
+        state: stateVal,
+        country: countryVal,
+        qualification: qualVal,
+        course: courseVal || undefined,
+        service: serviceVal || undefined,
+        source: serviceVal ? `Contact Page - ${serviceVal}` : 'Direct Website',
         interest: serviceVal || undefined,
         message: `State: ${stateVal} | Country: ${countryVal} | Qualification: ${qualVal} | Course: ${courseVal || 'N/A'}`,
         referralSlug: localStorage.getItem('referral_slug') || undefined,
@@ -71,6 +85,7 @@ export default function ContactPage() {
       trackEvent('form_submitted', window.location.pathname, { form: 'Contact' });
       setTimeout(() => setIsSubmitted(false), 4000);
       e.target.reset();
+      setSelectedService('');
     } catch (error) {
       console.error('Contact submission failed:', error);
       setSubmitError(error.message || 'Unable to submit your request. Please try again.');
@@ -192,7 +207,7 @@ export default function ContactPage() {
                       </div>
                       <div className="flex flex-col gap-2">
                         <label htmlFor="service" style={{ fontSize: '13px', fontWeight: 600, color: '#4B5563', letterSpacing: '0.5px' }}>SERVICE YOU WANT</label>
-                        <select id="service" style={{ backgroundColor: '#F8F9FA', border: '1px solid #E5E7EB', borderRadius: '12px', padding: '16px 20px', fontSize: '16px', color: '#1F3A5C', outline: 'none', transition: 'all 0.3s', cursor: 'pointer' }} onFocus={(e) => { e.target.style.borderColor = '#99B6F5'; e.target.style.backgroundColor = '#FFFFFF'; e.target.style.boxShadow = '0 0 0 4px rgba(153,182,245,0.1)' }} onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#F8F9FA'; e.target.style.boxShadow = 'none' }}>
+                        <select id="service" value={selectedService} onChange={(e) => setSelectedService(e.target.value)} style={{ backgroundColor: '#F8F9FA', border: '1px solid #E5E7EB', borderRadius: '12px', padding: '16px 20px', fontSize: '16px', color: '#1F3A5C', outline: 'none', transition: 'all 0.3s', cursor: 'pointer' }} onFocus={(e) => { e.target.style.borderColor = '#99B6F5'; e.target.style.backgroundColor = '#FFFFFF'; e.target.style.boxShadow = '0 0 0 4px rgba(153,182,245,0.1)' }} onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#F8F9FA'; e.target.style.boxShadow = 'none' }}>
                           <option value="">Select a Service (Optional)</option>
                           <option value="Career Counselling">Career Counselling</option>
                           <option value="University Selection">University Selection</option>
@@ -203,7 +218,8 @@ export default function ContactPage() {
                           <option value="Spouse Services">Spouse Services</option>
                           <option value="Appeals & Legal Support">Appeals & Legal Support</option>
                           <option value="Accommodation Assistance">Accommodation Assistance</option>
-                          <option value="IELTS">IELTS</option>
+                          <option value="IELTS Coaching">IELTS Coaching</option>
+                          <option value="Tourist Visa">Tourist Visa</option>
                         </select>
                       </div>
                     </div>

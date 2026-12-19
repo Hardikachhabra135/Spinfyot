@@ -44,7 +44,8 @@ const SERVICES_LINKS = [
   { label: 'Spouse Services', to: '/services/spouse-services' },
   { label: 'Appeals & Legal Support', to: '/services/appeals-legal-support' },
   { label: 'Accommodation Assistance', to: '/services/accommodation-assistance' },
-  { label: 'IELTS', to: '/services/ielts' },
+  { label: 'IELTS Coaching', to: '/services/ielts-coaching' },
+  { label: 'Tourist Visa', to: '/services/tourist-visa' },
 ];
 
 export default function Footer() {
@@ -94,7 +95,7 @@ export default function Footer() {
             <h3 style={{ color: '#E57A44', fontSize: '13px', fontWeight: '600', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '20px' }}>Services</h3>
             <div className="services-inner-grid">
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {SERVICES_LINKS.slice(0, 5).map(link => (
+                {SERVICES_LINKS.slice(0, 6).map(link => (
                   <li key={link.label}>
                     <Link to={link.to} onClick={handleScrollToTop} style={{ color: '#D1D5DB', fontSize: '13px', textDecoration: 'none', transition: 'all 0.2s', display: 'inline-block', fontWeight: '300', whiteSpace: 'nowrap' }} onMouseEnter={e => { e.currentTarget.style.color = '#ffffff'; e.currentTarget.style.transform = 'translateX(4px)' }} onMouseLeave={e => { e.currentTarget.style.color = '#D1D5DB'; e.currentTarget.style.transform = 'translateX(0)' }}>
                       {link.label}
@@ -103,7 +104,7 @@ export default function Footer() {
                 ))}
               </ul>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {SERVICES_LINKS.slice(5, 10).map(link => (
+                {SERVICES_LINKS.slice(6).map(link => (
                   <li key={link.label}>
                     <Link to={link.to} onClick={handleScrollToTop} style={{ color: '#D1D5DB', fontSize: '13px', textDecoration: 'none', transition: 'all 0.2s', display: 'inline-block', fontWeight: '300', whiteSpace: 'nowrap' }} onMouseEnter={e => { e.currentTarget.style.color = '#ffffff'; e.currentTarget.style.transform = 'translateX(4px)' }} onMouseLeave={e => { e.currentTarget.style.color = '#D1D5DB'; e.currentTarget.style.transform = 'translateX(0)' }}>
                       {link.label}

@@ -8,7 +8,8 @@ import {
   Briefcase,
   Heart,
   Scale,
-  BookOpen
+  BookOpen,
+  Globe
 } from 'lucide-react';
 
 const services = [
@@ -248,30 +249,121 @@ const services = [
     icon: Home,
   },
   {
-    slug: 'ielts',
-    title: 'IELTS',
-    shortDescription: 'Personalized IELTS guidance to help you achieve your target score.',
-    subtitle: 'Achieve your target score with personalized guidance.',
-    about: 'Our IELTS preparation program provides personalized coaching to help you master all four sections of the test: Reading, Writing, Listening, and Speaking.',
+    slug: 'ielts-coaching',
+    title: 'IELTS Coaching',
+    shortDescription: 'Structured coaching for IELTS Academic & General Training across Listening, Reading, Writing, and Speaking.',
+    subtitle: 'Build confidence across every IELTS module with structured, personalized coaching.',
+    about: 'Our IELTS Coaching program is designed to help learners prepare systematically for both IELTS Academic and IELTS General Training. Through diagnostic assessment, structured skill-building across all four test sections, and regular practice feedback, our trainers guide you step by step toward exam readiness without unrealistic promises.',
+    tracks: [
+      {
+        title: 'IELTS Academic',
+        badge: 'Study Abroad & Higher Education',
+        desc: 'Designed for students applying to international universities, colleges, and professional registration bodies. Focuses on academic reading passages, analytical Task 1 visuals/charts, and formal academic essay writing.',
+        highlights: [
+          'Academic vocabulary & structured essay development',
+          'Interpreting graphs, tables, and process diagrams',
+          'University-focused reading comprehension strategies'
+        ]
+      },
+      {
+        title: 'IELTS General Training',
+        badge: 'Work, Migration & Everyday Contexts',
+        desc: 'Tailored for candidates pursuing work opportunities, vocational training, or migration pathways where General Training is accepted. Emphasizes workplace communication, everyday texts, and formal/semi-formal letter writing.',
+        highlights: [
+          'Task 1 letter writing (formal, semi-formal, informal)',
+          'Practical workplace & general interest reading passages',
+          'Clear, natural spoken communication for everyday scenarios'
+        ]
+      }
+    ],
+    modules: [
+      {
+        name: 'Listening',
+        desc: 'Train ear focus across accents, note-taking techniques, predicting answers, and handling multiple-choice and map/diagram completion tasks.'
+      },
+      {
+        name: 'Reading',
+        desc: 'Master skimming, scanning, True/False/Not Given logic, heading matching, and time management under exam conditions.'
+      },
+      {
+        name: 'Writing',
+        desc: 'Structured practice for Task 1 (Academic data summaries / General letters) and Task 2 essays with individualized trainer review on coherence, grammar, and lexical resource.'
+      },
+      {
+        name: 'Speaking',
+        desc: 'One-on-one mock speaking interviews covering Parts 1, 2 (cue card), and 3 to improve fluency, pronunciation clarity, and structured responses.'
+      }
+    ],
     whatWeProvide: [
-      { title: 'Mock Tests', desc: 'Full-length practice tests to simulate the real exam environment.' },
-      { title: 'Personalized Feedback', desc: 'Detailed analysis of your performance to identify areas for improvement.' },
-      { title: 'Speaking Practice', desc: 'One-on-one speaking sessions to boost your fluency and confidence.' },
-      { title: 'Writing Reviews', desc: 'Expert feedback on your writing tasks to enhance coherence and vocabulary.' }
+      { title: 'Diagnostic Assessment', desc: 'Initial skill evaluation across all four modules to understand your starting strengths and focus areas.' },
+      { title: 'Full-Length Mock Tests', desc: 'Timed practice sessions simulating real IELTS exam conditions to build stamina and pacing.' },
+      { title: 'Writing & Speaking Feedback', desc: 'Detailed trainer feedback on writing tasks and one-on-one speaking practice sessions.' },
+      { title: 'Flexible Study Guidance', desc: 'Structured study plans and practice materials tailored to your schedule and Academic or General Training track.' }
     ],
     howItWorks: [
-      { step: '01', title: 'Diagnostic Test', desc: 'Assess your current English proficiency level.' },
-      { step: '02', title: 'Study Plan', desc: 'Create a customized study schedule based on your target score.' },
-      { step: '03', title: 'Intensive Coaching', desc: 'Focus on specific skills and strategies for each test section.' },
-      { step: '04', title: 'Final Review', desc: 'Complete full mock exams before test day.' }
+      { step: '01', title: 'Skill Diagnostic', desc: 'We assess your current comfort level across Listening, Reading, Writing, and Speaking.' },
+      { step: '02', title: 'Track & Study Plan', desc: 'We align your preparation with IELTS Academic or General Training and map out a realistic schedule.' },
+      { step: '03', title: 'Focused Module Coaching', desc: 'Interactive sessions targeting test formats, strategies, grammar, and timed section drills.' },
+      { step: '04', title: 'Mock Reviews & Readiness', desc: 'Review full practice tests with trainer feedback before you book or sit your official exam.' }
     ],
-    whoItsFor: 'Students planning to study in English-speaking countries who need to demonstrate their English proficiency.',
+    whoItsFor: 'Students preparing for international university admissions (IELTS Academic) as well as applicants needing IELTS General Training for work or migration pathways.',
     faqs: [
-      { q: 'How long does the IELTS preparation course take?', a: 'The duration depends on your current proficiency and target score, typically ranging from 4 to 8 weeks.' },
-      { q: 'Do you provide study materials?', a: 'Yes, we provide comprehensive study guides, practice tests, and access to online resources.' },
-      { q: 'Can I take the classes online?', a: 'Yes, we offer both in-person and online coaching options.' }
+      { q: 'Do you cover both IELTS Academic and General Training?', a: 'Yes. During your initial consultation, we confirm which version your university, employer, or visa pathway requires and tailor your Writing and Reading sessions accordingly.' },
+      { q: 'Are all four sections (Listening, Reading, Writing, Speaking) included?', a: 'Yes. Coaching covers all four modules, including individual Writing task reviews and mock Speaking interviews.' },
+      { q: 'How long does preparation usually take?', a: 'Preparation timelines vary depending on your starting English proficiency and target requirements. Our counsellors discuss a realistic study schedule after an initial assessment.' },
+      { q: 'Can you guarantee a specific IELTS band score?', a: 'No ethical coaching provider can guarantee an official band score, as your test-day performance determines the result. We focus on thorough preparation, practice feedback, and exam familiarity.' }
     ],
     icon: BookOpen,
+  },
+  {
+    slug: 'tourist-visa',
+    title: 'Tourist Visa',
+    shortDescription: 'End-to-end tourist and visitor visa consultation, document guidance, and application assistance.',
+    subtitle: 'Clear, organized guidance for your international tourist and visitor visa applications.',
+    about: 'Planning an international holiday, family visit, or short-term trip involves careful documentation and accurate form completion. Our Tourist Visa service provides structured consultation and application assistance so your paperwork is organized, consistent, and ready for submission in line with official embassy guidelines.',
+    documentationRequirements: [
+      {
+        title: 'Valid Passport & Travel History',
+        desc: 'Current passport meeting destination validity rules along with copies of previous visas or travel stamps where applicable.'
+      },
+      {
+        title: 'Travel Itinerary & Purpose of Visit',
+        desc: 'Clear outline of intended travel dates, planned destinations, and invitation details if visiting family or friends.'
+      },
+      {
+        title: 'Financial Means Documentation',
+        desc: 'Recent bank statements, income proof, or sponsorship records demonstrating ability to cover travel expenses (exact formats depend on destination country).'
+      },
+      {
+        title: 'Accommodation & Return Travel Proof',
+        desc: 'Tentative lodging details and return flight itinerary aligning with the stated duration of stay.'
+      },
+      {
+        title: 'Ties to Home Country',
+        desc: 'Employment verification, business registration, enrollment letters, or family/property records showing intent to return.'
+      }
+    ],
+    documentationNote: 'Requirements vary significantly by destination country, applicant profile, and current embassy/consulate rules. We review official checklists for your specific destination before you prepare documents.',
+    whatWeProvide: [
+      { title: 'Tourist Visa Consultation', desc: 'Profile review to understand your travel purpose, destination rules, and potential documentation gaps before applying.' },
+      { title: 'Tailored Document Checklist', desc: 'Organized, country-specific guidance on gathering supporting financial, employment, and travel records.' },
+      { title: 'Application Form Assistance', desc: 'Careful review and assistance with online visa forms and supporting cover letters to reduce clerical errors.' },
+      { title: 'Appointment & Submission Prep', desc: 'Guidance on visa application center (VAC) booking procedures, biometrics preparation, and submission readiness.' }
+    ],
+    howItWorks: [
+      { step: '01', title: 'Initial Consultation', desc: 'We discuss your destination country, travel dates, and background to map out the relevant visitor visa category.' },
+      { step: '02', title: 'Document Checklist & Review', desc: 'You receive a tailored checklist and our team reviews your supporting documents for clarity and completeness.' },
+      { step: '03', title: 'Form & File Preparation', desc: 'We assist with filling out application forms accurately and organizing your submission file and cover letter.' },
+      { step: '04', title: 'Submission & Follow-Up', desc: 'Guidance for biometrics/visa center appointments and tracking your application status until a decision is issued.' }
+    ],
+    whoItsFor: 'Individuals, families, and professionals planning international tourism, leisure travel, or visiting relatives abroad who want structured application assistance.',
+    faqs: [
+      { q: 'Which countries do you assist with for tourist visas?', a: 'We provide consultation and documentation assistance for major tourist destinations including the UK, Canada, Schengen countries, Australia, the USA, and more—tailored to official guidelines.' },
+      { q: 'Do I need confirmed non-refundable flight tickets before applying?', a: 'Requirements vary by embassy. Many destinations advise waiting or using tentative itineraries until a visa decision is made; we guide you based on the destination country\'s official instructions.' },
+      { q: 'How long does tourist visa processing take?', a: 'Processing timelines depend entirely on the destination embassy, season, and applicant circumstances. We advise applying well in advance and checking official embassy updates rather than relying on fixed estimates.' },
+      { q: 'Can Spinfyot guarantee tourist visa approval?', a: 'No consultancy can guarantee visa approval, as final decisions rest solely with the respective embassy or immigration authority. Our role is to help ensure your application and documentation are accurate and complete.' }
+    ],
+    icon: Globe,
   }
 ];
 

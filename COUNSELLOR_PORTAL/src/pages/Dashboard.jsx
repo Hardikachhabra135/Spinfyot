@@ -189,7 +189,7 @@ export default function Dashboard() {
               <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                 <Clock size={20} className="text-indigo-500" /> Upcoming Reminders
               </h2>
-              <Link to={`/c/${counsellor?.slug}/assigned-students`} className="text-sm text-blue-600 font-medium hover:underline">View Assigned</Link>
+              <Link to={`/c/${counsellor?.slug}/assigned`} className="text-sm text-blue-600 font-medium hover:underline">View Assigned</Link>
             </div>
             <div className="p-0">
               {reminders.length === 0 ? (

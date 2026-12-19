@@ -19,14 +19,14 @@ const formSchema = z.object({
   service: z.string().trim().optional()
 });
 
-const CounsellingModal = ({ isOpen, onClose }) => {
+const CounsellingModal = ({ isOpen, onClose, defaultService = '' }) => {
   const [formState, setFormState] = useState('idle'); // idle | loading | success
   const [submitError, setSubmitError] = useState(null);
   const modalRef = useRef(null);
   
   const { register, handleSubmit, formState: { errors }, reset } = useForm({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: '', phoneNumber: '', email: '', state: '', country: '', qualification: '', course: '', service: '' }
+    defaultValues: { name: '', phoneNumber: '', email: '', state: '', country: '', qualification: '', course: '', service: defaultService }
   });
 
   // Focus trap and ESC to close
@@ -74,9 +74,9 @@ const CounsellingModal = ({ isOpen, onClose }) => {
     if (isOpen) {
       setFormState('idle');
       setSubmitError(null);
-      reset();
+      reset({ name: '', phoneNumber: '', email: '', state: '', country: '', qualification: '', course: '', service: defaultService });
     }
-  }, [isOpen, reset]);
+  }, [isOpen, reset, defaultService]);
 
   const onSubmit = async (data) => {
     setFormState('loading');
@@ -400,7 +400,8 @@ const CounsellingModal = ({ isOpen, onClose }) => {
                       <option value="Spouse Services">Spouse Services</option>
                       <option value="Appeals & Legal Support">Appeals & Legal Support</option>
                       <option value="Accommodation Assistance">Accommodation Assistance</option>
-                      <option value="IELTS">IELTS</option>
+                      <option value="IELTS Coaching">IELTS Coaching</option>
+                      <option value="Tourist Visa">Tourist Visa</option>
                     </select>
                   </div>
                 </div>

@@ -1,12 +1,25 @@
 import React, { useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 
 const ServiceCard = ({ service }) => {
   const [isBtnHovered, setIsBtnHovered] = useState(false);
+  const navigate = useNavigate();
+  const isAllServicesCard = Boolean(service.link);
+  const targetUrl = service.link || `/services/${service.slug}`;
 
   return (
     <div
+      onClick={isAllServicesCard ? () => navigate(targetUrl) : undefined}
+      role={isAllServicesCard ? 'link' : undefined}
+      tabIndex={isAllServicesCard ? 0 : undefined}
+      onKeyDown={isAllServicesCard ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          navigate(targetUrl);
+        }
+      } : undefined}
       style={{
         position: 'relative',
         backgroundColor: '#F8F9FA',
@@ -22,7 +35,9 @@ const ServiceCard = ({ service }) => {
         zIndex: 0,
         boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
         transition: 'transform 0.3s ease',
+        cursor: isAllServicesCard ? 'pointer' : undefined,
       }}
+      onMouseEnter={isAllServicesCard ? () => setIsBtnHovered(true) : undefined}
       onMouseLeave={() => setIsBtnHovered(false)} // Safety catch
     >
       {/* Expanding Circle Background (Uiverse animation) */}
@@ -44,39 +59,74 @@ const ServiceCard = ({ service }) => {
       />
 
       {/* Top Right Corner Ribbon (go-corner) */}
-      <a 
-        href={service.link || `/services/${service.slug}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        onMouseEnter={() => setIsBtnHovered(true)}
-        onMouseLeave={() => setIsBtnHovered(false)}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          position: 'absolute',
-          width: '64px',
-          height: '64px',
-          top: 0,
-          right: 0,
-          background: 'linear-gradient(135deg, #99B6F5, #1F3A5C)',
-          borderRadius: '0 24px 0 32px',
-          zIndex: 10,
-          textDecoration: 'none',
-          cursor: 'pointer'
-        }}
-      >
-        <ArrowRight 
-          size={24} 
-          style={{ 
-            color: 'white', 
-            marginTop: '-6px', 
-            marginRight: '-6px',
-            transform: isBtnHovered ? 'rotate(-45deg)' : 'rotate(0deg)',
-            transition: 'transform 0.4s easeOut'
-          }} 
-        />
-      </a>
+      {isAllServicesCard ? (
+        <Link
+          to={targetUrl}
+          onClick={(e) => e.stopPropagation()}
+          onMouseEnter={() => setIsBtnHovered(true)}
+          onMouseLeave={() => setIsBtnHovered(false)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            position: 'absolute',
+            width: '64px',
+            height: '64px',
+            top: 0,
+            right: 0,
+            background: 'linear-gradient(135deg, #99B6F5, #1F3A5C)',
+            borderRadius: '0 24px 0 32px',
+            zIndex: 10,
+            textDecoration: 'none',
+            cursor: 'pointer'
+          }}
+        >
+          <ArrowRight 
+            size={24} 
+            style={{ 
+              color: 'white', 
+              marginTop: '-6px', 
+              marginRight: '-6px',
+              transform: isBtnHovered ? 'rotate(-45deg)' : 'rotate(0deg)',
+              transition: 'transform 0.4s easeOut'
+            }} 
+          />
+        </Link>
+      ) : (
+        <a 
+          href={targetUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onMouseEnter={() => setIsBtnHovered(true)}
+          onMouseLeave={() => setIsBtnHovered(false)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            position: 'absolute',
+            width: '64px',
+            height: '64px',
+            top: 0,
+            right: 0,
+            background: 'linear-gradient(135deg, #99B6F5, #1F3A5C)',
+            borderRadius: '0 24px 0 32px',
+            zIndex: 10,
+            textDecoration: 'none',
+            cursor: 'pointer'
+          }}
+        >
+          <ArrowRight 
+            size={24} 
+            style={{ 
+              color: 'white', 
+              marginTop: '-6px', 
+              marginRight: '-6px',
+              transform: isBtnHovered ? 'rotate(-45deg)' : 'rotate(0deg)',
+              transition: 'transform 0.4s easeOut'
+            }} 
+          />
+        </a>
+      )}
 
       {/* Card Content */}
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -123,28 +173,52 @@ const ServiceCard = ({ service }) => {
         
         {/* Trigger Button */}
         <div style={{ marginTop: 'auto', paddingTop: '20px', borderTop: isBtnHovered ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.06)', transition: 'border-color 0.45s easeOut' }}>
-          <a 
-            href={service.link || `/services/${service.slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            onMouseEnter={() => setIsBtnHovered(true)}
-            onMouseLeave={() => setIsBtnHovered(false)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              color: isBtnHovered ? '#99B6F5' : '#1F3A5C',
-              fontWeight: 700,
-              fontFamily: 'Poppins, Inter, sans-serif',
-              fontSize: '15px',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              textDecoration: 'none',
-              transition: 'color 0.45s easeOut',
-              padding: '8px 16px 8px 0', // larger hover target
-            }}
-          >
-            Learn More
-          </a>
+          {isAllServicesCard ? (
+            <Link
+              to={targetUrl}
+              onClick={(e) => e.stopPropagation()}
+              onMouseEnter={() => setIsBtnHovered(true)}
+              onMouseLeave={() => setIsBtnHovered(false)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                color: isBtnHovered ? '#99B6F5' : '#1F3A5C',
+                fontWeight: 700,
+                fontFamily: 'Poppins, Inter, sans-serif',
+                fontSize: '15px',
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                textDecoration: 'none',
+                transition: 'color 0.45s easeOut',
+                padding: '8px 16px 8px 0', // larger hover target
+              }}
+            >
+              Learn More
+            </Link>
+          ) : (
+            <a 
+              href={targetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onMouseEnter={() => setIsBtnHovered(true)}
+              onMouseLeave={() => setIsBtnHovered(false)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                color: isBtnHovered ? '#99B6F5' : '#1F3A5C',
+                fontWeight: 700,
+                fontFamily: 'Poppins, Inter, sans-serif',
+                fontSize: '15px',
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                textDecoration: 'none',
+                transition: 'color 0.45s easeOut',
+                padding: '8px 16px 8px 0', // larger hover target
+              }}
+            >
+              Learn More
+            </a>
+          )}
         </div>
       </div>
     </div>

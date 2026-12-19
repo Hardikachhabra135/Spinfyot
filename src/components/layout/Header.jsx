@@ -1,15 +1,24 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, useScroll, useMotionValueEvent, AnimatePresence } from 'framer-motion';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, ChevronDown } from 'lucide-react';
 import { trackEvent } from '../../utils/analytics';
 
 const navLinks = [
   { name: 'Home', path: '/' },
-  { name: 'Services', path: '/services' },
+  { name: 'Services', path: '/services', hasDropdown: true },
   { name: 'About', path: '/#about' },
   { name: 'Blog', path: '/blog' },
   { name: 'Contact us', path: '/contact' },
+];
+
+const serviceDropdownItems = [
+  { name: 'All Services', path: '/services' },
+  { name: 'IELTS Coaching', path: '/services/ielts-coaching' },
+  { name: 'Tourist Visa', path: '/services/tourist-visa' },
+  { name: 'Career Counselling', path: '/services/career-counselling' },
+  { name: 'University Selection', path: '/services/university-selection' },
+  { name: 'Visa Assistance', path: '/services/visa-assistance' },
 ];
 
 // Determine the "active" nav item based on current location
@@ -103,6 +112,7 @@ export default function Header({ onInquireClick }) {
   const { scrollY } = useScroll();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isServicesOpen, setIsServicesOpen] = useState(false);
   const location = useLocation();
 
   const activeLink = getActiveLink(location.pathname, location.hash);
@@ -163,6 +173,118 @@ export default function Header({ onInquireClick }) {
           <nav className="hidden md:flex" style={styles.nav}>
             {navLinks.map((link) => {
               const isActive = activeLink === link.name;
+              if (link.hasDropdown) {
+                return (
+                  <div
+                    key={link.name}
+                    style={{ position: 'relative', display: 'flex', alignItems: 'center' }}
+                    onMouseEnter={() => setIsServicesOpen(true)}
+                    onMouseLeave={() => setIsServicesOpen(false)}
+                  >
+                    <Link
+                      to={link.path}
+                      onClick={() => { setIsServicesOpen(false); handleNavClick(link.path); }}
+                      style={{
+                        position: 'relative',
+                        color: isActive ? '#1F3A5C' : '#111827',
+                        fontWeight: isActive ? 700 : 600,
+                        fontSize: 'clamp(14px, 1.5vw, 18px)',
+                        fontFamily: 'Poppins, Inter, sans-serif',
+                        textDecoration: 'none',
+                        whiteSpace: 'nowrap',
+                        transition: 'color 0.2s',
+                        paddingBottom: '4px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}
+                      className="nav-link-item"
+                    >
+                      {link.name}
+                      <ChevronDown size={15} style={{ transition: 'transform 0.2s', transform: isServicesOpen ? 'rotate(180deg)' : 'rotate(0deg)' }} />
+                      {isActive && (
+                        <motion.span
+                          layoutId="nav-active-underline"
+                          style={{
+                            position: 'absolute',
+                            bottom: '-2px',
+                            left: 0,
+                            right: 0,
+                            height: '2.5px',
+                            background: 'linear-gradient(90deg, #1F3A5C, #3a6fa8)',
+                            borderRadius: '2px',
+                          }}
+                          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                    </Link>
+
+                    <AnimatePresence>
+                      {isServicesOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 8 }}
+                          transition={{ duration: 0.18 }}
+                          style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: '-16px',
+                            paddingTop: '12px',
+                            zIndex: 60,
+                            minWidth: '230px',
+                          }}
+                        >
+                          <div style={{
+                            background: '#FFFFFF',
+                            borderRadius: '16px',
+                            padding: '8px',
+                            boxShadow: '0 16px 40px rgba(0,0,0,0.14)',
+                            border: '1px solid rgba(31,58,92,0.08)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '2px',
+                          }}>
+                            {serviceDropdownItems.map((sub) => (
+                              <Link
+                                key={sub.path}
+                                to={sub.path}
+                                onClick={() => setIsServicesOpen(false)}
+                                style={{
+                                  padding: '10px 14px',
+                                  borderRadius: '10px',
+                                  fontSize: '14px',
+                                  fontWeight: location.pathname === sub.path ? 700 : 500,
+                                  color: location.pathname === sub.path ? '#1F3A5C' : '#374151',
+                                  backgroundColor: location.pathname === sub.path ? '#EBF1FA' : 'transparent',
+                                  textDecoration: 'none',
+                                  fontFamily: 'Poppins, Inter, sans-serif',
+                                  transition: 'background-color 0.15s, color 0.15s',
+                                }}
+                                onMouseEnter={(e) => {
+                                  if (location.pathname !== sub.path) {
+                                    e.currentTarget.style.backgroundColor = '#F3F4F6';
+                                    e.currentTarget.style.color = '#1F3A5C';
+                                  }
+                                }}
+                                onMouseLeave={(e) => {
+                                  if (location.pathname !== sub.path) {
+                                    e.currentTarget.style.backgroundColor = 'transparent';
+                                    e.currentTarget.style.color = '#374151';
+                                  }
+                                }}
+                              >
+                                {sub.name}
+                              </Link>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              }
+
               return (
                 <Link
                   key={link.name}
@@ -289,27 +411,46 @@ export default function Header({ onInquireClick }) {
                 </button>
               </div>
 
-              <nav style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              <nav style={{ display: 'flex', flexDirection: 'column', gap: '20px', overflowY: 'auto' }}>
                 {navLinks.map((link) => {
                   const isActive = activeLink === link.name;
                   return (
-                    <Link
-                      key={link.name}
-                      to={link.path}
-                      onClick={() => handleNavClick(link.path)}
-                      style={{
-                        fontSize: '22px',
-                        fontWeight: 700,
-                        color: isActive ? '#1F3A5C' : '#4a5568',
-                        textDecoration: 'none',
-                        fontFamily: 'Poppins, Inter, sans-serif',
-                        borderLeft: isActive ? '4px solid #1F3A5C' : '4px solid transparent',
-                        paddingLeft: '12px',
-                        transition: 'all 0.2s',
-                      }}
-                    >
-                      {link.name}
-                    </Link>
+                    <div key={link.name} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <Link
+                        to={link.path}
+                        onClick={() => handleNavClick(link.path)}
+                        style={{
+                          fontSize: '22px',
+                          fontWeight: 700,
+                          color: isActive ? '#1F3A5C' : '#4a5568',
+                          textDecoration: 'none',
+                          fontFamily: 'Poppins, Inter, sans-serif',
+                          borderLeft: isActive ? '4px solid #1F3A5C' : '4px solid transparent',
+                          paddingLeft: '12px',
+                          transition: 'all 0.2s',
+                        }}
+                      >
+                        {link.name}
+                      </Link>
+                      {link.hasDropdown && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingLeft: '24px' }}>
+                          <Link
+                            to="/services/ielts-coaching"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            style={{ fontSize: '15px', fontWeight: 600, color: '#1F3A5C', textDecoration: 'none', fontFamily: 'Poppins, Inter, sans-serif' }}
+                          >
+                            &bull; IELTS Coaching
+                          </Link>
+                          <Link
+                            to="/services/tourist-visa"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            style={{ fontSize: '15px', fontWeight: 600, color: '#1F3A5C', textDecoration: 'none', fontFamily: 'Poppins, Inter, sans-serif' }}
+                          >
+                            &bull; Tourist Visa
+                          </Link>
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </nav>

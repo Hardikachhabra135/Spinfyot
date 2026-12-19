@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Award, Upload, FileText, Eye, FileDown, FolderDown, Loader2 } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Award, Upload, FileText, Eye, FileDown, FolderDown, Loader2, Download, MessageSquarePlus } from 'lucide-react';
 import { useAuth } from '../App';
 import { API_BASE_URL } from '../utils/api';
+import { ENROLLED_STAGE_STATUSES, getStatusBadgeClass } from '../constants/statuses';
+import DocumentPreviewModal from '../components/DocumentPreviewModal';
+import StudentStatusModal from '../components/StudentStatusModal';
 
 export default function EnrolledStudents() {
   const { token } = useAuth();
@@ -10,30 +13,32 @@ export default function EnrolledStudents() {
   
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [previewTarget, setPreviewTarget] = useState(null);
   const [files, setFiles] = useState(null);
   const [downloadingProfileId, setDownloadingProfileId] = useState(null);
   const [downloadingDocsId, setDownloadingDocsId] = useState(null);
 
-  const fetchStudents = async () => {
+  const fetchStudents = useCallback(async () => {
     try {
       const res = await fetch(`${API_BASE_URL}/api/counsellor/students`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();
       if (data.success) {
-        setStudents(data.data.filter(s => s.status === 'Enrolled'));
+        setStudents(data.data.filter(s => ENROLLED_STAGE_STATUSES.includes(s.status)));
       }
     } catch (error) {
       console.error(error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
     fetchStudents();
-  }, [token]);
+  }, [fetchStudents]);
 
   const downloadProfile = async (student) => {
     setDownloadingProfileId(student.id);
@@ -213,7 +218,7 @@ export default function EnrolledStudents() {
     try {
       if (docs.length === 1) {
         const doc = docs[0];
-        const res = await fetch(`${API_BASE_URL}${doc.path}`, {
+        const res = await fetch(`${API_BASE_URL}/api/counsellor/students/${student.id}/documents/0?download=1`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (!res.ok) throw new Error('Network response was not ok');
@@ -225,8 +230,9 @@ export default function EnrolledStudents() {
         const { saveAs } = await import('file-saver');
         const zip = new JSZip();
 
-        for (const doc of docs) {
-          const res = await fetch(`${API_BASE_URL}${doc.path}`, {
+        for (let idx = 0; idx < docs.length; idx++) {
+          const doc = docs[idx];
+          const res = await fetch(`${API_BASE_URL}/api/counsellor/students/${student.id}/documents/${idx}`, {
             headers: { Authorization: `Bearer ${token}` }
           });
           if (res.ok) {
@@ -286,27 +292,36 @@ export default function EnrolledStudents() {
     setIsViewModalOpen(true);
   };
 
+  const openStatusModal = (student) => {
+    setSelectedStudent(student);
+    setIsStatusModalOpen(true);
+  };
+
+  const downloadSingleDocument = async (studentId, docIndex, fileName) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/counsellor/students/${studentId}/documents/${docIndex}?download=1`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error('Failed to download document');
+      const blob = await res.blob();
+      const { saveAs } = await import('file-saver');
+      saveAs(blob, fileName || 'document');
+    } catch (err) {
+      alert(err.message || 'Unable to download document.');
+    }
+  };
+
   const handleDeleteDocument = async (student, docIndex) => {
     if (!window.confirm('Are you sure you want to delete this document?')) return;
-    
-    let docs = [];
-    try { docs = JSON.parse(student.documents || '[]'); } catch(e) {}
-    
-    docs.splice(docIndex, 1);
-    
+
     try {
-      const res = await fetch(`${API_BASE_URL}/api/counsellor/students/${student.id}`, {
-        method: 'PUT',
-        headers: { 
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}` 
-        },
-        body: JSON.stringify({ documents: JSON.stringify(docs) })
+      const res = await fetch(`${API_BASE_URL}/api/counsellor/students/${student.id}/documents/${docIndex}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();
       if (data.success) {
-        // Update local state to reflect deletion
-        const updatedStudent = { ...student, documents: JSON.stringify(docs) };
+        const updatedStudent = { ...student, documents: data.data.documents };
         setSelectedStudent(updatedStudent);
         setStudents(prev => prev.map(s => s.id === student.id ? updatedStudent : s));
       } else {
@@ -337,6 +352,7 @@ export default function EnrolledStudents() {
             <tr>
               <th className="px-6 py-4 text-left text-sm font-semibold text-slate-600">Student Info</th>
               <th className="px-6 py-4 text-left text-sm font-semibold text-slate-600">Target</th>
+              <th className="px-6 py-4 text-left text-sm font-semibold text-slate-600">Status &amp; Remarks</th>
               <th className="px-6 py-4 text-left text-sm font-semibold text-slate-600">Documents</th>
               <th className="px-6 py-4 text-right text-sm font-semibold text-slate-600">Actions</th>
             </tr>
@@ -344,7 +360,7 @@ export default function EnrolledStudents() {
           <tbody className="divide-y divide-slate-100">
             {students.length === 0 ? (
               <tr>
-                <td colSpan="4" className="px-6 py-12 text-center text-slate-500">No enrolled students yet.</td>
+                <td colSpan="5" className="px-6 py-12 text-center text-slate-500">No enrolled students yet.</td>
               </tr>
             ) : (
               students.map(s => {
@@ -366,6 +382,16 @@ export default function EnrolledStudents() {
                       <div className="text-xs text-blue-600 mt-1">{s.intakeTerm || ''}</div>
                     </td>
                     <td className="px-6 py-4">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${getStatusBadgeClass(s.status)}`}>
+                        {s.status || 'Enrolled'}
+                      </span>
+                      {(s.StatusHistories?.[0]?.remarks || s.notes) && (
+                        <div className="text-xs text-slate-500 mt-1 max-w-[200px] truncate" title={s.StatusHistories?.[0]?.remarks || s.notes}>
+                          {s.StatusHistories?.[0]?.remarks || s.notes}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
                       <div className="flex flex-col gap-1 max-w-[150px]">
                         {docs.length > 0 ? (
                           <span className="text-sm text-blue-600 font-medium">{docs.length} files attached</span>
@@ -376,6 +402,7 @@ export default function EnrolledStudents() {
                     </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
+                          <button onClick={() => openStatusModal(s)} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Update Status & Remarks"><MessageSquarePlus size={18} /></button>
                           <button onClick={() => openViewModal(s)} className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg" title="View Full Details"><Eye size={18} /></button>
                           
                           <button 
@@ -421,6 +448,21 @@ export default function EnrolledStudents() {
                 <p className="font-semibold text-lg text-slate-900">{selectedStudent.name}</p>
               </div>
               <div>
+                <p className="text-sm text-slate-500 uppercase tracking-wide">Current Status</p>
+                <div className="mt-1 flex items-center gap-2 flex-wrap">
+                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getStatusBadgeClass(selectedStudent.status)}`}>
+                    {selectedStudent.status}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => { setIsViewModalOpen(false); openStatusModal(selectedStudent); }}
+                    className="text-xs font-semibold text-blue-600 hover:underline"
+                  >
+                    Update Status / Remarks
+                  </button>
+                </div>
+              </div>
+              <div>
                 <p className="text-sm text-slate-500 uppercase tracking-wide">Contact</p>
                 <p className="font-semibold text-slate-900">{selectedStudent.email || '-'}</p>
                 <p className="font-semibold text-slate-900">{selectedStudent.phone || '-'}</p>
@@ -455,16 +497,27 @@ export default function EnrolledStudents() {
                     try { docs = JSON.parse(selectedStudent.documents || '[]'); } catch(e) {}
                     if (docs.length === 0) return <span className="text-slate-400 italic">No documents uploaded.</span>;
                     return docs.map((doc, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                        <div className="flex items-center gap-2 text-slate-700 font-medium truncate max-w-[60%]">
+                      <div key={idx} className="flex items-center justify-between gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                        <div className="flex items-center gap-2 text-slate-700 font-medium truncate min-w-0">
                           <FileText size={18} className="text-blue-500 flex-shrink-0" /> 
                           <span className="truncate">{doc.name}</span>
                         </div>
-                        <div className="flex items-center gap-3">
-                          <a href={`${API_BASE_URL}${doc.path}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors" download>
-                            Download
-                          </a>
-                          <button onClick={() => handleDeleteDocument(selectedStudent, idx)} className="text-sm font-semibold text-red-600 hover:text-red-800 transition-colors">
+                        <div className="flex items-center gap-3 flex-shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewTarget({ studentId: selectedStudent.id, docIndex: idx, doc })}
+                            className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1"
+                          >
+                            <Eye size={15} /> Preview
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => downloadSingleDocument(selectedStudent.id, idx, doc.name)}
+                            className="text-sm font-semibold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1"
+                          >
+                            <Download size={15} /> Download
+                          </button>
+                          <button type="button" onClick={() => handleDeleteDocument(selectedStudent, idx)} className="text-sm font-semibold text-red-600 hover:text-red-800 transition-colors">
                             Delete
                           </button>
                         </div>
@@ -491,8 +544,8 @@ export default function EnrolledStudents() {
             
             <form onSubmit={handleUpload} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Select Files (JPG, PNG, PDF, JPEG)</label>
-                <input type="file" multiple accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => setFiles(e.target.files)} className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                <label className="block text-sm font-medium text-slate-700 mb-2">Select Files (JPG, PNG, PDF, JPEG, DOC, DOCX)</label>
+                <input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx" onChange={(e) => setFiles(e.target.files)} className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
               </div>
               <div className="pt-4 flex justify-end gap-3 mt-6">
                 <button type="button" onClick={() => { setIsUploadModalOpen(false); setFiles(null); }} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
@@ -502,6 +555,29 @@ export default function EnrolledStudents() {
           </div>
         </div>
       )}
+
+      <StudentStatusModal
+        isOpen={isStatusModalOpen}
+        onClose={() => setIsStatusModalOpen(false)}
+        student={selectedStudent}
+        token={token}
+        enrolledOnly={true}
+        onUpdated={(updated) => {
+          setSelectedStudent(updated);
+          setStudents(prev => prev.map(s => s.id === updated.id ? updated : s));
+        }}
+      />
+
+      <DocumentPreviewModal
+        isOpen={!!previewTarget}
+        onClose={() => setPreviewTarget(null)}
+        title={previewTarget?.doc?.name}
+        fileName={previewTarget?.doc?.name}
+        mimeType={previewTarget?.doc?.mimeType}
+        fetchUrl={previewTarget ? `${API_BASE_URL}/api/counsellor/students/${previewTarget.studentId}/documents/${previewTarget.docIndex}` : ''}
+        downloadUrl={previewTarget ? `${API_BASE_URL}/api/counsellor/students/${previewTarget.studentId}/documents/${previewTarget.docIndex}?download=1` : ''}
+        token={token}
+      />
     </div>
   );
 }

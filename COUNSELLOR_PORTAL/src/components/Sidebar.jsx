@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutDashboard, Users, User, LogOut, GraduationCap, PhoneCall, Award, MessageSquare } from "lucide-react";
+import { LayoutDashboard, Users, User, LogOut, GraduationCap, PhoneCall, Award, MessageSquare, StickyNote } from "lucide-react";
 import { useAuth } from "../App";
 import api from "../utils/api";
 
@@ -37,6 +37,7 @@ export default function Sidebar({ slug }) {
     { to: `/c/${slug}/assigned`, label: "Assigned Students", icon: Users },
     { to: `/c/${slug}/enrolled`, label: "Enrolled Students", icon: Award },
     { to: `/c/${slug}/callbacks`, label: "Call Back Requests", icon: PhoneCall },
+    { to: `/c/${slug}/notes`, label: "Personal Notes", icon: StickyNote },
     { to: `/c/${slug}/profile`, label: "My Profile", icon: User },
     { to: `/c/${slug}/chat`, label: "Messages", icon: MessageSquare, badge: unreadCount },
   ];

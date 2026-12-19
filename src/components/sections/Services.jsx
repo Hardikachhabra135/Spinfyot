@@ -75,9 +75,8 @@ export default function Services({ isHome = false }) {
 
         {/* Responsive Grid */}
         <motion.div 
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
             gap: '32px',
             width: '100%',
           }}
